@@ -18,13 +18,13 @@ pub trait MailStore {
         snapshot: Option<&str>,
         next: &mut dyn FnMut() -> Result<Option<Message>>,
     ) -> Result<()>;
-    fn snapshot_date(&self) -> Result<Option<String>>;
     fn totals(&self) -> Result<Totals>;
     /// Empty for [`View::Largest`], which lists messages.
     fn groups(&self, view: View) -> Result<Vec<Group>>;
     /// Biggest first.
     fn messages(&self, selection: &Selection) -> Result<Vec<Summary>>;
-    fn all_messages(&self) -> Result<Vec<Summary>>;
+    /// Every message and the mailbox's date, both from the same import.
+    fn all_messages(&self) -> Result<(Vec<Summary>, Option<String>)>;
     /// Whether any unprotected message in the selection is not marked.
     fn has_unmarked(&self, selection: &Selection) -> Result<bool>;
     /// Marks the unprotected messages only.

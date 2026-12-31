@@ -5,7 +5,8 @@ use mbox_cleaner::domain::cleanup::{Selection, View};
 use mbox_cleaner::domain::message::Message;
 use mbox_cleaner::infra::mbox::MboxFile;
 use mbox_cleaner::infra::sqlite::SqliteStore;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::UNIX_EPOCH;
 
 const SAMPLE: &str = "tests/fixtures/sample.mbox";
 
@@ -107,18 +108,43 @@ fn a_stale_row_is_not_marked() {
     assert_eq!(store.totals().unwrap().marked, 0);
 }
 
+/// A new empty file of our own, removed even if the test fails.
+struct TempFile(PathBuf);
+
+impl TempFile {
+    fn new(name: &str) -> TempFile {
+        let nanos = UNIX_EPOCH.elapsed().unwrap().as_nanos();
+        let path = std::env::temp_dir().join(format!("mbox-{name}-{}-{nanos}", std::process::id()));
+        std::fs::File::create_new(&path).unwrap();
+        TempFile(path)
+    }
+}
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
 #[test]
 fn translated_labels_are_reported_as_unprotected() {
-    let path = std::env::temp_dir().join(format!("mbox-labels-{}.mbox", std::process::id()));
+    let file = TempFile::new("labels");
     std::fs::write(
-        &path,
+        &file.0,
         "From a Tue Jan 01 00:00:00 2019\nX-Gmail-Labels: Spam,Important,Com estrela\n\nhola\n",
     )
     .unwrap();
-    let mut source = MboxFile::open(&path).unwrap();
+    let mut source = MboxFile::open(&file.0).unwrap();
     let mut store = SqliteStore::create(Path::new(":memory:")).unwrap();
     import(&mut source, &mut store, &mut |_, _| {}).unwrap();
-    std::fs::remove_file(&path).unwrap();
     assert!(store.totals().unwrap().protection_unknown);
     assert!(!sample().totals().unwrap().protection_unknown);
+}
+
+#[test]
+fn a_row_that_became_protected_is_not_marked() {
+    let store = sample();
+    let mut shown = store.messages(&Selection::All).unwrap().remove(0);
+    shown.protected = !shown.protected;
+    assert!(!store.toggle_message(&shown).unwrap());
 }

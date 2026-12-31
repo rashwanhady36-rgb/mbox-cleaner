@@ -22,6 +22,10 @@ cargo run --release -- tui                             # browse, mark, export
 | `q` | quit |
 
 ## Delete what you marked
+**First turn off conversation view in Gmail** (Settings, General). With it on, a search
+can show a whole conversation, and deleting it also deletes messages you did not mark,
+including starred ones and newer replies.
+
 Export writes two files next to the database:
 - `gmail-queries.txt`: paste each line into Gmail's search box, check the results,
   select all, delete. Then empty the Trash to free the space.

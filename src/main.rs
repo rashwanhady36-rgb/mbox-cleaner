@@ -59,12 +59,11 @@ fn is_broken_pipe(error: &anyhow::Error) -> bool {
 }
 
 fn browse(db: &str) -> Result<()> {
-    let name = Path::new(db).file_name().and_then(|n| n.to_str());
-    if matches!(name, Some("marked.csv" | "gmail-queries.txt")) {
-        bail!("{db} is the name of an export file, so exporting would overwrite the database");
-    }
     let store = SqliteStore::open(Path::new(db))?;
     let folder = Path::new(db).parent().filter(|p| !p.as_os_str().is_empty());
     let sink = ExportFolder(folder.map_or(PathBuf::from("."), Path::to_path_buf));
+    if sink.would_overwrite(Path::new(db)) {
+        bail!("an export file is the database {db} itself, so exporting would destroy it");
+    }
     ui::tui::run(&store, &sink)
 }

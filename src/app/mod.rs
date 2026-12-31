@@ -43,8 +43,8 @@ pub struct Exported {
 
 /// Write out what is marked. Nothing is deleted anywhere.
 pub fn export(store: &dyn MailStore, sink: &dyn ExportSink) -> Result<Exported> {
-    let all = store.all_messages()?;
-    let queries = gmail_queries(&all, store.snapshot_date()?.as_deref());
+    let (all, snapshot) = store.all_messages()?;
+    let queries = gmail_queries(&all, snapshot.as_deref());
     let marked: Vec<_> = all.into_iter().filter(|m| m.marked).collect();
     sink.write(&marked, &queries)?;
     Ok(Exported {

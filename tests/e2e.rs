@@ -189,3 +189,14 @@ fn open_a_sender_mark_it_and_export() {
         "from:news@shop.example -is:starred -is:important before:2019/01/02\n"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn refuses_an_export_file_that_links_to_the_database() {
+    let folder = Folder::new("link");
+    assert!(folder.run(&["import", SAMPLE]).status.success());
+    std::os::unix::fs::symlink("mail.db", folder.0.join("marked.csv")).unwrap();
+    let out = folder.run(&["tui"]);
+    assert!(!out.status.success());
+    assert!(text(&out.stderr).contains("would destroy it"));
+}

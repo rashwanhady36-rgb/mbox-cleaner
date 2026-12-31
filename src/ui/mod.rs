@@ -8,4 +8,4 @@ fn clean(text: &str) -> String {
 }
 
 pub const UNPROTECTED_WARNING: &str =
-    "Warning: no English Gmail labels found, so starred and important mail is NOT protected.";
+    "Starred/important mail NOT protected: no English Gmail labels.";

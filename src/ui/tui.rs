@@ -167,7 +167,7 @@ impl App<'_> {
     fn export(&mut self) {
         self.status = match export(self.store, self.sink) {
             Ok(done) => format!(
-                "Exported {} messages to marked.csv and {} searches to gmail-queries.txt",
+                "Turn off Gmail conversation view first! Exported {} messages, {} searches",
                 done.messages, done.queries
             ),
             Err(error) => format!("Export failed: {error:#}"),

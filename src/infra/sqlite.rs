@@ -223,12 +223,6 @@ impl MailStore for SqliteStore {
         Ok(())
     }
 
-    fn snapshot_date(&self) -> Result<Option<String>> {
-        self.conn
-            .query_row("SELECT snapshot FROM mailbox", [], |row| row.get(0))
-            .context("cannot read the mailbox date: import the mbox again")
-    }
-
     fn totals(&self) -> Result<Totals> {
         let known = ENGLISH_ONLY_LABELS.map(has_label).join(" OR ");
         let totals = self.conn.query_row(
@@ -267,8 +261,14 @@ impl MailStore for SqliteStore {
         self.summaries(&filter, value, ROW_LIMIT)
     }
 
-    fn all_messages(&self) -> Result<Vec<Summary>> {
-        self.summaries("1", "", i64::MAX as usize)
+    fn all_messages(&self) -> Result<(Vec<Summary>, Option<String>)> {
+        // One read transaction, so an import cannot commit between the two reads.
+        let read = self.conn.unchecked_transaction()?;
+        let messages = self.summaries("1", "", i64::MAX as usize)?;
+        let snapshot = read
+            .query_row("SELECT snapshot FROM mailbox", [], |row| row.get(0))
+            .context("cannot read the mailbox date: import the mbox again")?;
+        Ok((messages, snapshot))
     }
 
     fn has_unmarked(&self, selection: &Selection) -> Result<bool> {
@@ -294,15 +294,21 @@ impl MailStore for SqliteStore {
 
     fn toggle_message(&self, shown: &Summary) -> Result<bool> {
         // An import from another process reuses IDs, so match the content too.
+        let protected = protected_sql();
         let changed = self.conn.execute(
-            "UPDATE messages SET marked = 1 - marked
-             WHERE id = ?1 AND message_id = ?2 AND sender = ?3 AND size = ?4 AND date = ?5",
+            &format!(
+                "UPDATE messages SET marked = 1 - marked
+                 WHERE id = ?1 AND message_id = ?2 AND sender = ?3 AND size = ?4 AND date = ?5
+                   AND subject = ?6 AND {protected} = ?7"
+            ),
             params![
                 shown.id,
                 shown.message_id,
                 shown.sender,
                 shown.size,
-                shown.date
+                shown.date,
+                shown.subject,
+                shown.protected
             ],
         )?;
         Ok(changed == 1)
