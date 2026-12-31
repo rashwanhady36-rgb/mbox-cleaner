@@ -11,6 +11,11 @@ Follow clean code and clean architecture. Read these first:
 The skills were written for object-oriented languages. Where they differ from Rust
 practice, Rust wins: return `Result` and `Option`, not exceptions or "never null".
 
+## Other skills in `.claude/skills/`
+- `pr`: use when writing a pull request description.
+- `picture-it`: use to explain a change or a system with a page of pictures.
+- `show-me-your-work`: use to keep a decision log on long unattended work.
+
 ## Rules
 - Dependencies point inward: `domain` ← `app` ← `infra` and `ui`. `domain` and `app`
   never import `infra`, `ui`, `rusqlite`, `ratatui` or `mail_parser`.

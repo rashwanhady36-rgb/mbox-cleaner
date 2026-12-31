@@ -1,2 +1,13 @@
-clean-code and clean-architecture are copied unchanged from https://github.com/wondelai/skills
-at commit cb46751d664d186b3137c5401e196e177b1401f1 (MIT, see LICENSE).
+# Where these skills come from
+
+All are MIT licensed. Each license is beside its skill (`LICENSE` here covers the wondelai two).
+
+| Skill | Source | Commit | Changes |
+|---|---|---|---|
+| clean-code, clean-architecture | https://github.com/wondelai/skills | `cb46751` | none |
+| pr | https://github.com/mattpocock/skills (`skills/engineering/pr`) | `558baad` | none; `agents/` not copied |
+| show-me-your-work | https://github.com/cursor/plugins (`pstack/skills`) | `af458a9` | none |
+| picture-it | https://github.com/backnotprop/plannotator (`packages/core/picture-it-skill.ts`) | `e593386` | turned into a `SKILL.md`; Plannotator theme and messaging parts replaced |
+
+`show-me-your-work` mentions other pstack skills (`unslop`, `poteto-mode`) and Cursor
+transcript paths that are not here. Skip those steps.
