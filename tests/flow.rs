@@ -112,7 +112,7 @@ fn translated_labels_are_reported_as_unprotected() {
     let path = std::env::temp_dir().join(format!("mbox-labels-{}.mbox", std::process::id()));
     std::fs::write(
         &path,
-        "From a Tue Jan 01 00:00:00 2019\nX-Gmail-Labels: Recibidos,Destacados\n\nhola\n",
+        "From a Tue Jan 01 00:00:00 2019\nX-Gmail-Labels: Spam,Important,Com estrela\n\nhola\n",
     )
     .unwrap();
     let mut source = MboxFile::open(&path).unwrap();

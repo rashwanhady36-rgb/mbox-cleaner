@@ -1,17 +1,9 @@
 /// Gmail labels that keep a message out of suggestions and group marking.
 pub const PROTECTED_LABELS: [&str; 2] = ["Starred", "Important"];
 
-/// Labels Gmail adds itself, as an English account writes them.
-pub const ENGLISH_SYSTEM_LABELS: [&str; 8] = [
-    "Inbox",
-    "Sent",
-    "Archived",
-    "Opened",
-    "Unread",
-    "Important",
-    "Starred",
-    "Spam",
-];
+/// Labels that show an export is in English. `Spam` and `Important` are left
+/// out, because other languages write them the same way.
+pub const ENGLISH_ONLY_LABELS: [&str; 5] = ["Inbox", "Archived", "Opened", "Unread", "Starred"];
 
 /// One email as read from the mailbox.
 pub struct Message {

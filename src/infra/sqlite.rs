@@ -1,9 +1,7 @@
 //! SQLite schema and queries.
 use crate::app::ports::MailStore;
 use crate::domain::cleanup::{Group, LARGE_BYTES, OLD_AFTER_YEARS, Rule, Selection, Totals, View};
-use crate::domain::message::{
-    ENGLISH_SYSTEM_LABELS, Message, PROTECTED_LABELS, Summary, domain_of,
-};
+use crate::domain::message::{ENGLISH_ONLY_LABELS, Message, PROTECTED_LABELS, Summary, domain_of};
 use anyhow::{Context, Result};
 use rusqlite::{Connection, Row, params};
 use std::collections::BTreeSet;
@@ -232,7 +230,7 @@ impl MailStore for SqliteStore {
     }
 
     fn totals(&self) -> Result<Totals> {
-        let known = ENGLISH_SYSTEM_LABELS.map(has_label).join(" OR ");
+        let known = ENGLISH_ONLY_LABELS.map(has_label).join(" OR ");
         let totals = self.conn.query_row(
             &format!(
                 "SELECT count(*), coalesce(sum(size),0), coalesce(sum(marked),0),
