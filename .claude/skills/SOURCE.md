@@ -6,6 +6,8 @@ All are MIT licensed. Each license is beside its skill (`LICENSE` here covers th
 |---|---|---|---|
 | clean-code, clean-architecture | https://github.com/wondelai/skills | `cb46751` | none |
 | pr | https://github.com/mattpocock/skills (`skills/engineering/pr`) | `558baad` | none; `agents/` not copied |
+| grill-with-docs, improve-codebase-architecture, wait-what, wayfinder | https://github.com/mattpocock/skills | `558baad` | none; `agents/` not copied |
+| grilling, domain-modeling, codebase-design, research, prototype, setup-matt-pocock-skills (needed by the four above) | https://github.com/mattpocock/skills | `558baad` | none; `agents/` not copied |
 | show-me-your-work | https://github.com/cursor/plugins (`pstack/skills`) | `af458a9` | none |
 | picture-it | https://github.com/backnotprop/plannotator (`packages/core/picture-it-skill.ts`) | `e593386` | turned into a `SKILL.md`; Plannotator theme and messaging parts replaced |
 

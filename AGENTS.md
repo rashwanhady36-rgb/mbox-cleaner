@@ -15,6 +15,14 @@ practice, Rust wins: return `Result` and `Option`, not exceptions or "never null
 - `pr`: use when writing a pull request description.
 - `picture-it`: use to explain a change or a system with a page of pictures.
 - `show-me-your-work`: use to keep a decision log on long unattended work.
+- `grill-with-docs`: question a plan or design, and record the glossary and decisions.
+- `improve-codebase-architecture`: find where modules could be deeper.
+- `wayfinder`: plan work too big for one session as a map of issues.
+- `wait-what`: re-explain the last message in plain words.
+
+## Issue tracker
+GitHub Issues in this repository. For how the skills use it, see
+`.claude/skills/setup-matt-pocock-skills/issue-tracker-github.md`.
 
 ## Rules
 - Dependencies point inward: `domain` ← `app` ← `infra` and `ui`. `domain` and `app`
