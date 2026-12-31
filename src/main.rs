@@ -1,6 +1,7 @@
 //! Command line. The only place the layers are wired together.
 use anyhow::{Result, bail};
 use mbox_cleaner::app;
+use mbox_cleaner::app::ports::MailStore;
 use mbox_cleaner::domain::cleanup::human_size;
 use mbox_cleaner::infra::export::ExportFolder;
 use mbox_cleaner::infra::mbox::MboxFile;
@@ -36,6 +37,9 @@ fn import(mbox: &str, db: &str) -> Result<()> {
         eprint!("\r{} of {}", human_size(read), human_size(total));
     })?;
     eprintln!("\rImported {count} messages into {db}");
+    if store.totals()?.protection_unknown {
+        eprintln!("{}", ui::UNPROTECTED_WARNING);
+    }
     Ok(())
 }
 
@@ -55,6 +59,10 @@ fn is_broken_pipe(error: &anyhow::Error) -> bool {
 }
 
 fn browse(db: &str) -> Result<()> {
+    let name = Path::new(db).file_name().and_then(|n| n.to_str());
+    if matches!(name, Some("marked.csv" | "gmail-queries.txt")) {
+        bail!("{db} is the name of an export file, so exporting would overwrite the database");
+    }
     let store = SqliteStore::open(Path::new(db))?;
     let folder = Path::new(db).parent().filter(|p| !p.as_os_str().is_empty());
     let sink = ExportFolder(folder.map_or(PathBuf::from("."), Path::to_path_buf));

@@ -100,15 +100,20 @@ pub struct Totals {
     pub bytes: u64,
     pub marked: u64,
     pub marked_bytes: u64,
+    /// No message carries an English Gmail system label, so starred and
+    /// important mail cannot be recognized.
+    pub protection_unknown: bool,
 }
 
 /// Gmail searches that find the marked messages.
 ///
 /// A sender whose unprotected mail is all marked gets one `from:` search,
 /// limited to the dates the mailbox covers. Everything else is found by Message-ID.
+/// `snapshot` is when the mailbox file was written. Date headers later than that
+/// are not believed, and without a believable date there is no `from:` search.
 /// Addresses and IDs come from strangers, so any that could change the meaning
 /// of a search are left out (they are still listed in the CSV).
-pub fn gmail_queries(messages: &[Summary]) -> Vec<String> {
+pub fn gmail_queries(messages: &[Summary], snapshot: Option<&str>) -> Vec<String> {
     // (something unprotected is marked, something unprotected is not)
     let mut senders: BTreeMap<&str, (bool, bool)> = BTreeMap::new();
     for m in messages.iter().filter(|m| !m.protected) {
@@ -119,27 +124,44 @@ pub fn gmail_queries(messages: &[Summary]) -> Vec<String> {
             state.1 = true;
         }
     }
-    let whole: Vec<&str> = senders
-        .into_iter()
-        .filter(|&(sender, (some, rest))| some && !rest && is_plain_address(sender))
-        .map(|(sender, _)| sender)
-        .collect();
-
-    // Mail newer than the mailbox was never reviewed.
+    // Mail newer than the mailbox was never reviewed. Days compare as text.
+    let believable = |date: &str| {
+        snapshot
+            .and_then(|s| s.get(..10))
+            .zip(date.get(..10))
+            .is_some_and(|(limit, day)| day <= limit)
+    };
     let before = messages
         .iter()
+        .filter(|m| believable(&m.date))
         .filter_map(|m| day_after(&m.date))
-        .max()
-        .map(|day| format!(" before:{day}"))
+        .max();
+    let whole: Vec<&str> = match before {
+        None => Vec::new(),
+        Some(_) => senders
+            .into_iter()
+            .filter(|&(sender, (some, rest))| some && !rest && is_plain_address(sender))
+            .map(|(sender, _)| sender)
+            .collect(),
+    };
+    let mut queries: Vec<String> = before
+        .map(|before| {
+            whole
+                .iter()
+                .map(|s| format!("from:{s} -is:starred -is:important before:{before}"))
+                .collect()
+        })
         .unwrap_or_default();
-    let mut queries: Vec<String> = whole
-        .iter()
-        .map(|s| format!("from:{s} -is:starred -is:important{before}"))
-        .collect();
 
     let ids: Vec<String> = messages
         .iter()
-        .filter(|m| m.marked && (m.protected || !whole.contains(&m.sender.as_str())))
+        .filter(|m| {
+            // `whole` is sorted. A date the sender search may not cover needs its own.
+            let covered = !m.protected
+                && believable(&m.date)
+                && whole.binary_search(&m.sender.as_str()).is_ok();
+            m.marked && !covered
+        })
         .filter(|m| is_plain_id(&m.message_id))
         .map(|m| format!("rfc822msgid:{}", m.message_id))
         .collect();
@@ -225,7 +247,7 @@ mod tests {
             message("a@b.com", "2@t", false, true),
         ];
         assert_eq!(
-            gmail_queries(&messages),
+            gmail_queries(&messages, Some("2026-01-01")),
             ["from:a@b.com -is:starred -is:important before:2025/01/01"]
         );
     }
@@ -236,13 +258,40 @@ mod tests {
             message("a@b.com", "1@t", true, false),
             message("a@b.com", "2@t", false, false),
         ];
-        assert_eq!(gmail_queries(&messages), ["{rfc822msgid:1@t}"]);
+        assert_eq!(
+            gmail_queries(&messages, Some("2026-01-01")),
+            ["{rfc822msgid:1@t}"]
+        );
     }
 
     #[test]
     fn hostile_address_and_id_never_reach_a_search() {
         let messages = [message("x} OR {@b.com", "1} in:anywhere", true, false)];
-        assert!(gmail_queries(&messages).is_empty());
+        assert!(gmail_queries(&messages, Some("2026-01-01")).is_empty());
+    }
+
+    #[test]
+    fn a_date_after_the_snapshot_does_not_widen_the_search() {
+        let mut future = message("a@b.com", "2@t", true, false);
+        future.date = "2035-01-01T00:00:00Z".into();
+        let messages = [message("a@b.com", "1@t", true, false), future];
+        assert_eq!(
+            gmail_queries(&messages, Some("2026-01-01")),
+            [
+                "from:a@b.com -is:starred -is:important before:2025/01/01",
+                "{rfc822msgid:2@t}"
+            ]
+        );
+    }
+
+    #[test]
+    fn without_a_believable_date_only_message_ids_are_searched() {
+        let mut undated = message("a@b.com", "1@t", true, false);
+        undated.date = String::new();
+        assert_eq!(
+            gmail_queries(&[undated], Some("2026-01-01")),
+            ["{rfc822msgid:1@t}"]
+        );
     }
 
     #[test]

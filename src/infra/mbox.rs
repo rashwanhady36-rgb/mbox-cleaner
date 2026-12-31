@@ -2,14 +2,16 @@
 use crate::app::ports::MailSource;
 use crate::domain::message::{Attachment, Message};
 use anyhow::{Context, Result, ensure};
-use mail_parser::MessageParser;
+use mail_parser::{DateTime, MessageParser};
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
+use std::time::UNIX_EPOCH;
 
 pub struct MboxFile {
     reader: BufReader<File>,
     total: u64,
+    modified: Option<String>,
     read: u64,
     /// The separator line of the next message, once it has been read.
     next_start: Option<Vec<u8>>,
@@ -19,10 +21,18 @@ pub struct MboxFile {
 impl MboxFile {
     pub fn open(path: &Path) -> Result<Self> {
         let file = File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
-        let total = file.metadata()?.len();
+        let metadata = file.metadata()?;
+        let total = metadata.len();
+        let modified = metadata
+            .modified()
+            .ok()
+            .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+            .and_then(|since| i64::try_from(since.as_secs()).ok())
+            .map(|seconds| DateTime::from_timestamp(seconds).to_rfc3339());
         Ok(MboxFile {
             reader: BufReader::with_capacity(1 << 20, file),
             total,
+            modified,
             read: 0,
             next_start: None,
             started: false,
@@ -76,6 +86,10 @@ impl MailSource for MboxFile {
         Ok(self.next_raw()?.map(|raw| parse(&raw)))
     }
 
+    fn snapshot_date(&self) -> Option<String> {
+        self.modified.clone()
+    }
+
     fn progress(&self) -> (u64, u64) {
         (self.read, self.total)
     }
@@ -114,7 +128,7 @@ fn parse(raw: &[u8]) -> Message {
             .and_then(|m| m.subject())
             .unwrap_or("(no subject)")
             .to_string(),
-        labels: header("X-Gmail-Labels"),
+        labels: normalize_labels(&header("X-Gmail-Labels")),
         newsletter: !header("List-Unsubscribe").is_empty(),
         size: raw.len() as u64,
         attachments: mail
@@ -137,4 +151,25 @@ fn decode_words(value: &str) -> String {
         .parse(header.as_bytes())
         .and_then(|m| m.subject().map(str::to_string))
         .unwrap_or_default()
+}
+
+/// One comma-separated list with no padding, however the header was folded.
+fn normalize_labels(value: &str) -> String {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|label| !label.is_empty())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_folded_label_list_is_stored_without_padding() {
+        let raw = b"From a Tue Jan 01 00:00:00 2019\nX-Gmail-Labels: Inbox,\n Starred\n\nhi\n";
+        assert_eq!(parse(raw).labels, "Inbox,Starred");
+    }
 }

@@ -6,3 +6,6 @@ pub mod tui;
 fn clean(text: &str) -> String {
     text.chars().filter(|c| !c.is_control()).collect()
 }
+
+pub const UNPROTECTED_WARNING: &str =
+    "Warning: no English Gmail labels found, so starred and important mail is NOT protected.";

@@ -1,7 +1,9 @@
 //! SQLite schema and queries.
 use crate::app::ports::MailStore;
 use crate::domain::cleanup::{Group, LARGE_BYTES, OLD_AFTER_YEARS, Rule, Selection, Totals, View};
-use crate::domain::message::{Message, PROTECTED_LABELS, Summary, domain_of};
+use crate::domain::message::{
+    ENGLISH_SYSTEM_LABELS, Message, PROTECTED_LABELS, Summary, domain_of,
+};
 use anyhow::{Context, Result};
 use rusqlite::{Connection, Row, params};
 use std::collections::BTreeSet;
@@ -13,6 +15,8 @@ const ROW_LIMIT: usize = 2000;
 const SCHEMA: &str = "
     DROP TABLE IF EXISTS attachments;
     DROP TABLE IF EXISTS messages;
+    DROP TABLE IF EXISTS mailbox;
+    CREATE TABLE mailbox (snapshot TEXT);
     CREATE TABLE messages (
       id INTEGER PRIMARY KEY,
       message_id TEXT NOT NULL,
@@ -206,9 +210,14 @@ fn insert(conn: &Connection, message: &Message) -> Result<()> {
 }
 
 impl MailStore for SqliteStore {
-    fn replace_all(&mut self, next: &mut dyn FnMut() -> Result<Option<Message>>) -> Result<()> {
+    fn replace_all(
+        &mut self,
+        snapshot: Option<&str>,
+        next: &mut dyn FnMut() -> Result<Option<Message>>,
+    ) -> Result<()> {
         let transaction = self.conn.transaction()?;
         transaction.execute_batch(SCHEMA)?;
+        transaction.execute("INSERT INTO mailbox (snapshot) VALUES (?1)", [snapshot])?;
         while let Some(message) = next()? {
             insert(&transaction, &message)?;
         }
@@ -216,11 +225,20 @@ impl MailStore for SqliteStore {
         Ok(())
     }
 
+    fn snapshot_date(&self) -> Result<Option<String>> {
+        self.conn
+            .query_row("SELECT snapshot FROM mailbox", [], |row| row.get(0))
+            .context("cannot read the mailbox date: import the mbox again")
+    }
+
     fn totals(&self) -> Result<Totals> {
+        let known = ENGLISH_SYSTEM_LABELS.map(has_label).join(" OR ");
         let totals = self.conn.query_row(
-            "SELECT count(*), coalesce(sum(size),0), coalesce(sum(marked),0),
-                    coalesce(sum(size*marked),0)
-             FROM messages",
+            &format!(
+                "SELECT count(*), coalesce(sum(size),0), coalesce(sum(marked),0),
+                        coalesce(sum(size*marked),0), count(*) > 0 AND NOT max({known})
+                 FROM messages"
+            ),
             [],
             |row| {
                 Ok(Totals {
@@ -228,6 +246,7 @@ impl MailStore for SqliteStore {
                     bytes: row.get(1)?,
                     marked: row.get(2)?,
                     marked_bytes: row.get(3)?,
+                    protection_unknown: row.get::<_, Option<bool>>(4)?.unwrap_or(false),
                 })
             },
         )?;
@@ -275,11 +294,19 @@ impl MailStore for SqliteStore {
         self.set_marked(&filter, value, false)
     }
 
-    fn toggle_message(&self, id: i64) -> Result<()> {
-        self.conn.execute(
-            "UPDATE messages SET marked = 1 - marked WHERE id = ?1",
-            [id],
+    fn toggle_message(&self, shown: &Summary) -> Result<bool> {
+        // An import from another process reuses IDs, so match the content too.
+        let changed = self.conn.execute(
+            "UPDATE messages SET marked = 1 - marked
+             WHERE id = ?1 AND message_id = ?2 AND sender = ?3 AND size = ?4 AND date = ?5",
+            params![
+                shown.id,
+                shown.message_id,
+                shown.sender,
+                shown.size,
+                shown.date
+            ],
         )?;
-        Ok(())
+        Ok(changed == 1)
     }
 }

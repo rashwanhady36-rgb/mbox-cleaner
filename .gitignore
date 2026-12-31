@@ -3,7 +3,7 @@ target/
 # your mail data never goes into git
 *.mbox
 *.db
-/marked.csv
-/gmail-queries.txt
+marked.csv
+gmail-queries.txt
 # made-up mail used by the tests
 !tests/fixtures/*.mbox

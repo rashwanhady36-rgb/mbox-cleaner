@@ -1,4 +1,4 @@
-use super::clean;
+use super::{UNPROTECTED_WARNING, clean};
 use crate::app::ports::MailStore;
 use crate::domain::cleanup::{View, human_size};
 use anyhow::Result;
@@ -14,6 +14,9 @@ pub fn print(store: &dyn MailStore, out: &mut dyn Write) -> Result<()> {
         totals.count,
         human_size(totals.bytes)
     )?;
+    if totals.protection_unknown {
+        writeln!(out, "{UNPROTECTED_WARNING}")?;
+    }
     for view in [View::Suggestions, View::Senders, View::Years] {
         writeln!(out, "\n{}", view.title())?;
         for group in store.groups(view)?.iter().take(ROWS) {

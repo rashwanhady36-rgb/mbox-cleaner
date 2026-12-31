@@ -1,7 +1,8 @@
 //! The use cases with the real mbox reader and an in-memory database.
-use mbox_cleaner::app::ports::MailStore;
+use mbox_cleaner::app::ports::{MailSource, MailStore};
 use mbox_cleaner::app::{import, toggle_group};
 use mbox_cleaner::domain::cleanup::{Selection, View};
+use mbox_cleaner::domain::message::Message;
 use mbox_cleaner::infra::mbox::MboxFile;
 use mbox_cleaner::infra::sqlite::SqliteStore;
 use std::path::Path;
@@ -58,4 +59,66 @@ fn a_failed_import_keeps_the_previous_data() {
     let mut source = MboxFile::open(Path::new("Cargo.toml")).unwrap();
     assert!(import(&mut source, &mut store, &mut |_, _| {}).is_err());
     assert_eq!(store.totals().unwrap().count, 4);
+}
+
+/// Gives one message, then fails.
+struct FailsHalfway(bool);
+
+impl MailSource for FailsHalfway {
+    fn next_message(&mut self) -> anyhow::Result<Option<Message>> {
+        anyhow::ensure!(!std::mem::replace(&mut self.0, true), "disk error");
+        Ok(Some(Message {
+            message_id: "new@test".into(),
+            date: String::new(),
+            sender: "new@test.example".into(),
+            subject: "new".into(),
+            labels: String::new(),
+            newsletter: false,
+            size: 1,
+            attachments: Vec::new(),
+        }))
+    }
+
+    fn snapshot_date(&self) -> Option<String> {
+        None
+    }
+
+    fn progress(&self) -> (u64, u64) {
+        (0, 0)
+    }
+}
+
+#[test]
+fn a_failure_after_an_insert_rolls_everything_back() {
+    let mut store = sample();
+    store.mark(&Selection::All).unwrap();
+    let marked = store.totals().unwrap().marked;
+    assert!(import(&mut FailsHalfway(false), &mut store, &mut |_, _| {}).is_err());
+    let totals = store.totals().unwrap();
+    assert_eq!((totals.count, totals.marked), (4, marked));
+}
+
+#[test]
+fn a_stale_row_is_not_marked() {
+    let store = sample();
+    let mut shown = store.messages(&Selection::All).unwrap().remove(0);
+    shown.message_id = "replaced@test".into();
+    assert!(!store.toggle_message(&shown).unwrap());
+    assert_eq!(store.totals().unwrap().marked, 0);
+}
+
+#[test]
+fn translated_labels_are_reported_as_unprotected() {
+    let path = std::env::temp_dir().join(format!("mbox-labels-{}.mbox", std::process::id()));
+    std::fs::write(
+        &path,
+        "From a Tue Jan 01 00:00:00 2019\nX-Gmail-Labels: Recibidos,Destacados\n\nhola\n",
+    )
+    .unwrap();
+    let mut source = MboxFile::open(&path).unwrap();
+    let mut store = SqliteStore::create(Path::new(":memory:")).unwrap();
+    import(&mut source, &mut store, &mut |_, _| {}).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    assert!(store.totals().unwrap().protection_unknown);
+    assert!(!sample().totals().unwrap().protection_unknown);
 }

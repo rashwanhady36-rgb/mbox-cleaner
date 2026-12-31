@@ -40,7 +40,10 @@ sqlite3 mail.db "SELECT sender, sum(size)/1000000 AS mb FROM messages GROUP BY 1
 - Gmail searches skip Spam and Trash: empty those two folders in Gmail directly.
 - Importing again replaces the database, including your marks.
 - Lists show the 2000 biggest rows.
-- Suggestions rely on Gmail's English label names.
+- Suggestions and protection rely on Gmail's English label names. If an import finds
+  none, the app warns that starred and important mail is not protected.
+- A `from:` search stops at the newest message date that is not later than the mbox
+  file's own date. Without one, messages are searched by ID.
 - `mail.db` holds your senders and subjects. Keep it private.
 
 ## Develop

@@ -12,7 +12,8 @@ pub fn import(
     progress: &mut dyn FnMut(u64, u64),
 ) -> Result<u64> {
     let mut read = 0;
-    store.replace_all(&mut || {
+    let snapshot = source.snapshot_date();
+    store.replace_all(snapshot.as_deref(), &mut || {
         let message = source.next_message()?;
         if message.is_some() {
             read += 1;
@@ -43,7 +44,7 @@ pub struct Exported {
 /// Write out what is marked. Nothing is deleted anywhere.
 pub fn export(store: &dyn MailStore, sink: &dyn ExportSink) -> Result<Exported> {
     let all = store.all_messages()?;
-    let queries = gmail_queries(&all);
+    let queries = gmail_queries(&all, store.snapshot_date()?.as_deref());
     let marked: Vec<_> = all.into_iter().filter(|m| m.marked).collect();
     sink.write(&marked, &queries)?;
     Ok(Exported {

@@ -3,7 +3,7 @@ use portable_pty::{CommandBuilder, PtySize, native_pty_system};
 use std::io::{Read, Write};
 use std::num::NonZeroU16;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, Output};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -58,15 +58,15 @@ fn import_then_report() {
 fn report_survives_a_closed_pipe() {
     let folder = Folder::new("pipe");
     assert!(folder.run(&["import", SAMPLE]).status.success());
-    let mut report = Command::new(BINARY)
+    // Closed before the program starts, so its first write is sure to fail.
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let out = Command::new(BINARY)
         .arg("report")
         .current_dir(&folder.0)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
+        .stdout(writer)
+        .output()
         .unwrap();
-    drop(report.stdout.take());
-    let out = report.wait_with_output().unwrap();
     assert!(out.status.success(), "{}", text(&out.stderr));
 }
 

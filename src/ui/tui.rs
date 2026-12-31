@@ -1,4 +1,4 @@
-use super::clean;
+use super::{UNPROTECTED_WARNING, clean};
 use crate::app::ports::{ExportSink, MailStore};
 use crate::app::{export, toggle_group};
 use crate::domain::cleanup::{Group, Selection, Totals, View, human_size};
@@ -154,8 +154,10 @@ impl App<'_> {
                 }
             }
             List::Messages(messages) => {
-                if let Some(message) = messages.get(row) {
-                    self.store.toggle_message(message.id)?;
+                if let Some(message) = messages.get(row)
+                    && !self.store.toggle_message(message)?
+                {
+                    self.status = "The mailbox changed, so nothing was marked".into();
                 }
             }
         }
@@ -208,7 +210,9 @@ impl App<'_> {
         .row_highlight_style(Style::new().add_modifier(Modifier::REVERSED));
         frame.render_stateful_widget(table, body, &mut self.table);
 
-        let summary = if self.status.is_empty() {
+        let summary = if self.status.is_empty() && totals.protection_unknown {
+            UNPROTECTED_WARNING.to_string()
+        } else if self.status.is_empty() {
             format!(
                 "Marked: {} messages, {}",
                 totals.marked,
