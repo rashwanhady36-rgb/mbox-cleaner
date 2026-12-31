@@ -1,0 +1,36 @@
+# Agent guide for mbox-cleaner
+
+A Rust terminal app: mbox file → SQLite → what takes the most space and what to delete.
+
+## Before writing or reviewing code
+Follow clean code and clean architecture. Read these first:
+- `.claude/skills/clean-code/SKILL.md`
+- `.claude/skills/clean-architecture/SKILL.md`
+- `docs/architecture.md`, for how they apply here
+
+The skills were written for object-oriented languages. Where they differ from Rust
+practice, Rust wins: return `Result` and `Option`, not exceptions or "never null".
+
+## Rules
+- Dependencies point inward: `domain` ← `app` ← `infra` and `ui`. `domain` and `app`
+  never import `infra`, `ui`, `rusqlite`, `ratatui` or `mail_parser`.
+- Errors carry context. No `unwrap` outside tests.
+- Comments say why, not what. Add no abstraction without a reason.
+- A change in behaviour comes with a test.
+
+## Before finishing
+```
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+## Safety
+- The app never deletes mail.
+- The repository is public: never commit `*.mbox`, `*.db` or exports. The only
+  exception is the made-up mail in `tests/fixtures/`.
+- Mail is written by strangers. Bind it in SQL, strip control characters before
+  the screen, and keep the checks in `gmail_queries` and the CSV writer.
+
+## Git
+Work on a branch. Never push to `main`.
