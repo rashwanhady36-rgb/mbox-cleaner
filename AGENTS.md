@@ -38,7 +38,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 Then, when behaviour changed, prove it in the real program with the
-`verify-mbox-cleaner` skill.
+`verify-mbox-cleaner` skill. For a video to show someone, use `verify-video`.
 
 ## Safety
 - The app never deletes mail.
