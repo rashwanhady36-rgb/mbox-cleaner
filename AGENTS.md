@@ -48,6 +48,9 @@ Then, when behaviour changed, prove it in the real program with the
 - Publish videos, screenshots and pages to the PR's **Artifacts** tab, with
   `gh pr-artifact` (see `.github/workflows/artifacts.yml`).
 - Do not use GitHub Actions artifacts (`actions/upload-artifact`) for this.
+- When working on an issue, everything made to be shown lands on its PR. Do not use
+  Claude artifacts. The one exception: the work is still in progress and the PR is
+  not open yet.
 
 ## Safety
 - The app never deletes mail.
