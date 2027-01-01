@@ -45,7 +45,7 @@ publish 10
 ! publish '../x' 2>/dev/null || fail "accepted a bad PR number"
 
 # The publish job checks out only .github/scripts, and a new worktree inherits that.
-git -C "$work/repo" sparse-checkout set -q .github/scripts
+git -C "$work/repo" sparse-checkout set .github/scripts
 publish 11
 [ "$(published artifacts/pr-11/screens.png)" = second ] || fail "sparse checkout"
 
