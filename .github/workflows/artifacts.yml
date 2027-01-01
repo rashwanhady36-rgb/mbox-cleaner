@@ -1,0 +1,53 @@
+name: PR artifacts
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tmux ffmpeg fonts-dejavu-core
+          npm install -g playwright@1.63.0
+          playwright install --with-deps chromium
+      - name: Prove it in the real program
+        run: .claude/skills/verify-mbox-cleaner/scripts/verify.sh run
+      - name: Record the video
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          .claude/skills/verify-video/scripts/record.sh
+          cp target/verify/video-*/demo.mp4 target/mbox-cleaner-demo.mp4
+      - name: Build the code walkthrough
+        run: |
+          python3 .claude/skills/code-walkthrough/build.py
+          cp target/walkthrough/index.html target/code-walkthrough.html
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: target/mbox-cleaner-demo.mp4
+          archive: false
+      - uses: actions/upload-artifact@v7
+        with:
+          path: target/code-walkthrough.html
+          archive: false
+      - uses: actions/upload-artifact@v7
+        with:
+          path: docs/picture-it.html
+          archive: false
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: verification-evidence
+          path: |
+            target/verify/
+            !target/verify/video-*/

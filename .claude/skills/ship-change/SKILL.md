@@ -17,4 +17,7 @@ description: "The workflow for a change in this repository: issue, branch, build
 8. **Show it,** as the person asks: `verify-video` for a video, `picture-it` for pictures,
    `code-walkthrough` to teach the code.
 
+On a PR, `.github/workflows/artifacts.yml` rebuilds the video, the walkthrough and the
+verification evidence as run artifacts. `docs/picture-it.html` is a hand-made snapshot.
+
 Report what was not tested. Merging is the person's call.
