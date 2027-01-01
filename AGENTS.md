@@ -21,6 +21,7 @@ practice, Rust wins: return `Result` and `Option`, not exceptions or "never null
 - `wait-what`: re-explain the last message in plain words.
 - `ship-change`: the whole workflow for a feature or fix, from issue to review.
 - `code-walkthrough`: explain this code to someone who knows JavaScript.
+- `explain-diff`: teach Rust from a diff, with pseudocode, JavaScript and diagrams.
 
 ## Issue tracker
 GitHub Issues in this repository. For how the skills use it, see
