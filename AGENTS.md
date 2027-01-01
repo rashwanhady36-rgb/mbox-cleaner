@@ -44,10 +44,16 @@ cargo test
 Then, when behaviour changed, prove it in the real program with the
 `verify-mbox-cleaner` skill. For a video to show someone, use `verify-video`.
 
+## After opening a PR
+Comment `@coderabbitai review` on it without being asked: automatic reviews are skipped
+here. Comment `@coderabbitai verify` only when the person asks.
+
 ## Showing work on a PR
 - Publish videos, screenshots and pages to the PR's **Artifacts** tab, with
   `gh pr-artifact` (see `.github/workflows/artifacts.yml`).
 - Do not use GitHub Actions artifacts (`actions/upload-artifact`) for this.
+- Merged PRs are also published to GitHub Pages by `.github/workflows/publish-pages.yml`.
+  Its one-day Actions artifact only passes files between jobs; it shows nothing.
 - When working on an issue, everything made to be shown lands on its PR. Do not use
   Claude artifacts. The one exception: the work is still in progress and the PR is
   not open yet.
@@ -61,3 +67,9 @@ Then, when behaviour changed, prove it in the real program with the
 
 ## Git
 Work on a branch. Never push to `main`.
+
+Name things this way, even if your tool suggests another name:
+- Branch: `<issue>-<short-description>`, such as `1-mbox-sqlite-terminal-ui`.
+- Commit subject: [Conventional Commits](https://www.conventionalcommits.org/), then
+  the issue number, such as `feat: add the tdd skill (#1)`. Types: `feat`, `fix`,
+  `test`, `refactor`, `docs`, `ci`, `chore`.

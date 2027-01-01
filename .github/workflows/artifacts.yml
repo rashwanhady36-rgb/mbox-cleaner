@@ -19,29 +19,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false # the build must not see the write token
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      - name: Install tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y tmux ffmpeg fonts-dejavu-core
-          npm install -g playwright@1.63.0
-          playwright install --with-deps chromium
-      - name: Prove it in the real program
-        run: |
-          set -o pipefail
-          mkdir -p target
-          .claude/skills/verify-mbox-cleaner/scripts/verify.sh run | tee target/verify-result.txt
-      - name: Record the video
-        run: |
-          export NODE_PATH="$(npm root -g)"
-          .claude/skills/verify-video/scripts/record.sh
-          cp target/verify/video-*/demo.mp4 target/mbox-cleaner-demo.mp4
-      - name: Build the code walkthrough
-        run: |
-          python3 .claude/skills/code-walkthrough/build.py
-          cp target/walkthrough/index.html target/code-walkthrough.html
+      - uses: ./.github/actions/build-showcase
+      - name: Test the Pages publishing script
+        run: .github/scripts/publish-pages.test.sh
       - name: Publish to the PR's Artifacts tab
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,7 +29,6 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          .github/scripts/pr-tab.sh
           gh extension install github/gh-pr-artifact --pin v0.5.1
           cd target/pr-tab
           gh pr-artifact publish "$PR" --commit "$HEAD" \

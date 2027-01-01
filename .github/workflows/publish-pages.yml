@@ -1,0 +1,61 @@
+name: Publish merged PR to Pages
+
+# pull_request_target so that a merged fork PR can publish too: under pull_request
+# its token could only read.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+          # Safe only because the PR is merged and this job can only read.
+          allow-unsafe-pr-checkout: true
+      - uses: ./.github/actions/build-showcase
+      # Hands the files to the publish job, which must not run the project's code.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pages-handoff
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            target/pr-tab/code-walkthrough.html
+            target/pr-tab/picture-it.html
+            target/pr-tab/mbox-cleaner-demo.mp4
+            target/pr-tab/screens.png
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write # to ask for a build
+    # One push to gh-pages at a time; max keeps every waiting merge, not just one.
+    concurrency:
+      group: publish-pages
+      queue: max
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: pages-handoff
+          path: ${{ runner.temp }}/pages
+      - name: Add this PR to the site
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/publish-pages.sh "$RUNNER_TEMP/pages" "$PR"
