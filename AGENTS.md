@@ -37,6 +37,8 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 ```
+Then, when behaviour changed, prove it in the real program with the
+`verify-mbox-cleaner` skill.
 
 ## Safety
 - The app never deletes mail.

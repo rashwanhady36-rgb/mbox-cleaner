@@ -13,3 +13,6 @@ All are MIT licensed. Each license is beside its skill (`LICENSE` here covers th
 
 `show-me-your-work` mentions other pstack skills (`unslop`, `poteto-mode`) and Cursor
 transcript paths that are not here. Skip those steps.
+
+`verify-mbox-cleaner` was written for this repository, following
+https://github.com/cursor/plugins `pstack/skills/create-verification-skill` (`6806285`).
