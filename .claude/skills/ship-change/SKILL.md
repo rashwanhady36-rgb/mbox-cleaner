@@ -7,7 +7,7 @@ description: "The workflow for a change in this repository: issue, branch, build
 
 1. **Track it.** Find or open a GitHub issue.
 2. **Branch.** Never work on `main`.
-3. **Build it test first** with [`tdd`](../tdd/SKILL.md): agree where to test, write one test, run it and see it
+3. **Build it test first** with [`tdd`](../tdd/SKILL.md): test [behaviour, not implementation](../tdd/this-repo.md), agree where to test, write one test, run it and see it
    fail, write just enough to pass, repeat. Follow [`clean-code`](../clean-code/SKILL.md) and [`clean-architecture`](../clean-architecture/SKILL.md).
 4. **Check:** `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
 5. **Prove it** in the real program with [`verify-mbox-cleaner`](../verify-mbox-cleaner/SKILL.md).
