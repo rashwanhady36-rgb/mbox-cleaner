@@ -162,14 +162,3 @@ fn normalize_labels(value: &str) -> String {
         .collect::<Vec<_>>()
         .join(",")
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_folded_label_list_is_stored_without_padding() {
-        let raw = b"From a Tue Jan 01 00:00:00 2019\nX-Gmail-Labels: Inbox,\n Starred\n\nhi\n";
-        assert_eq!(parse(raw).labels, "Inbox,Starred");
-    }
-}

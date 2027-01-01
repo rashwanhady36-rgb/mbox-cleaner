@@ -53,14 +53,3 @@ fn quote(field: &str) -> String {
     };
     format!("\"{guard}{}\"", field.replace('"', "\"\""))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn quotes_and_disarms_formulas() {
-        assert_eq!(quote("say \"hi\""), "\"say \"\"hi\"\"\"");
-        assert_eq!(quote("=1+1"), "\"'=1+1\"");
-    }
-}

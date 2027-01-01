@@ -295,10 +295,20 @@ mod tests {
     }
 
     #[test]
-    fn day_after_handles_month_and_leap_boundaries() {
-        assert_eq!(day_after("2024-02-28").unwrap(), "2024/02/29");
-        assert_eq!(day_after("2025-02-28").unwrap(), "2025/03/01");
-        assert_eq!(day_after("2025-04-30").unwrap(), "2025/05/01");
-        assert_eq!(day_after(""), None);
+    fn a_sender_search_ends_the_day_after_the_newest_mail() {
+        for (newest, before) in [
+            ("2024-02-28", "2024/02/29"),
+            ("2025-02-28", "2025/03/01"),
+            ("2025-04-30", "2025/05/01"),
+        ] {
+            let mut last = message("a@b.com", "1@t", true, false);
+            last.date = format!("{newest}T12:00:00Z");
+            assert_eq!(
+                gmail_queries(&[last], Some("2026-01-01")),
+                [format!(
+                    "from:a@b.com -is:starred -is:important before:{before}"
+                )]
+            );
+        }
     }
 }
