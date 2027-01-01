@@ -1,4 +1,5 @@
 import re,html,sys,glob,pathlib
+from collections import Counter
 sys.dont_write_bytecode=True
 here=pathlib.Path(__file__).resolve().parent
 sys.path.insert(0,str(here))
@@ -40,11 +41,12 @@ for key,path,name,nth,what,notes in F:
     n=''.join(f'<li>{x}</li>' for x in notes)
     cards.setdefault(path,[]).append(f'<article class="fn {layer(path)}" id="f-{key}"><h3><code>{name}()</code><small>{path}:{line}</small></h3><p>{what}</p><pre>{hl(code)}</pre>'+(f'<div class="rust"><h4>Rust for a JavaScript reader</h4><ul>{n}</ul></div>' if n else '')+'</article>')
 # Every function outside the tests needs a card, or the page is incomplete.
-carded={(p,n) for _,p,n,*_ in F}
-found={(f[len(repo):],m) for f in glob.glob(repo+'src/**/*.rs',recursive=True)
+# Counted, because one file can have two functions of the same name.
+carded=Counter((p,n) for _,p,n,*_ in F)
+found=Counter((f[len(repo):],m) for f in glob.glob(repo+'src/**/*.rs',recursive=True)
        for m in re.findall(r'^\s*(?:pub )?(?:const )?fn (\w+)',open(f).read().split('#[cfg(test)]')[0],re.M)
-       if not f.endswith('ports.rs')}
-if found-carded: sys.exit(f'add these to notes.py: {sorted(found-carded)}')
+       if not f.endswith('ports.rs'))
+if found-carded: sys.exit(f'add these to notes.py: {sorted((found-carded).elements())}')
 order=[('src/main.rs','The entry point'),('src/app/mod.rs','Use cases'),('src/infra/mbox.rs','Reading the mbox'),('src/infra/sqlite.rs','The database'),('src/infra/export.rs','Writing the files'),('src/domain/cleanup.rs','Cleanup rules'),('src/domain/message.rs','Message types'),('src/ui/mod.rs','Screen helpers'),('src/ui/report.rs','The report'),('src/ui/tui.rs','The screen')]
 fnhtml=''.join(f'<section><h2>{t} <small>{p}</small></h2>{"".join(cards[p])}</section>' for p,t in order)
 toc=''.join(f'<a href="#s-{i}">{p[4:]}</a>' for i,(p,t) in enumerate(order))

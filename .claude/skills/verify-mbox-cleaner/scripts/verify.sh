@@ -93,6 +93,10 @@ press q
 cp marked.csv "$evidence/marked.csv"
 cp gmail-queries.txt "$evidence/gmail-queries.txt"
 has "$evidence/marked.csv" "Weekend deals" "export"
+# Both marked messages, and nothing else.
+python3 -I -c 'import csv,sys
+rows = csv.DictReader(open(sys.argv[1], newline="", encoding="utf-8"))
+sys.exit(sorted(r["message_id"] for r in rows) != ["1@t", "2@t"])' "$evidence/marked.csv" || fail "marked.csv does not list both marked messages"
 lacks "$evidence/marked.csv" "Your receipt" "protected-mail"
 [ "$(cat "$evidence/gmail-queries.txt")" = \
     "from:news@shop.example -is:starred -is:important before:2019/01/02" ] || fail "unexpected search"
@@ -119,6 +123,7 @@ has "$evidence/09-not-mail.txt" "is this an mbox file" "errors"
 has "$evidence/09-not-mail.txt" "exit: 1" "errors"
 cli 10-missing-db report absent.db
 has "$evidence/10-missing-db.txt" "not found" "errors"
+has "$evidence/10-missing-db.txt" "exit: 1" "errors"
 pass "errors"
 
 echo "evidence: ${evidence#"$repo"/}"
