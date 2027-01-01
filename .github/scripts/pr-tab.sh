@@ -52,7 +52,10 @@ fi
     if [ -s "$dir/checks.txt" ]; then
         echo '## New in this PR'
         echo '```'
-        grep -E '^(PASS|FAIL)' target/verify-result.txt | grep -wFf "$dir/checks.txt" || true
+        # The whole name: "export" must not pick up "mark-and-export".
+        awk 'NR == FNR { new[$0] = 1; next }
+             /^(PASS|FAIL)/ { name = $0; sub(/^(PASS|FAIL) +/, "", name); if (name in new) print }' \
+            "$dir/checks.txt" target/verify-result.txt
         echo '```'
     fi
     echo '## All checks in the real program'

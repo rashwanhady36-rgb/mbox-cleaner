@@ -11,7 +11,7 @@ run() { "$script" "$@" >/dev/null 2>&1; }
 
 show=showcase/7-a-change
 mkdir -p "$show" target
-printf 'PASS  old-check\nPASS  new-check\n' >target/verify-result.txt
+printf 'PASS  old-check\nPASS  mark-and-new-check\nPASS  new-check\n' >target/verify-result.txt
 
 ! run check 7-a-change || fail "accepted a missing page"
 echo picture >"$show/picture-it.html"
