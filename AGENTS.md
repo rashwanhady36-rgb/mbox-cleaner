@@ -12,6 +12,7 @@ The skills were written for object-oriented languages. Where they differ from Ru
 practice, Rust wins: return `Result` and `Option`, not exceptions or "never null".
 
 ## Other skills in `.claude/skills/`
+- `tdd`: build features and fixes test first: a failing test, then the code.
 - `pr`: use when writing a pull request description.
 - `picture-it`: use to explain a change or a system with a page of pictures.
 - `show-me-your-work`: use to keep a decision log on long unattended work.
@@ -32,7 +33,7 @@ GitHub Issues in this repository. For how the skills use it, see
   never import `infra`, `ui`, `rusqlite`, `ratatui` or `mail_parser`.
 - Errors carry context. No `unwrap` outside tests.
 - Comments say why, not what. Add no abstraction without a reason.
-- A change in behaviour comes with a test.
+- A change in behaviour comes with a test, written first and seen to fail.
 
 ## Before finishing
 ```

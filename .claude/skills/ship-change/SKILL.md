@@ -7,7 +7,8 @@ description: "The workflow for a change in this repository: issue, branch, build
 
 1. **Track it.** Find or open a GitHub issue.
 2. **Branch.** Never work on `main`.
-3. **Build it** following `clean-code` and `clean-architecture`. Behaviour changes get a test.
+3. **Build it test first** with `tdd`: agree where to test, write one test, run it and see it
+   fail, write just enough to pass, repeat. Follow `clean-code` and `clean-architecture`.
 4. **Check:** `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
 5. **Prove it** in the real program with `verify-mbox-cleaner`.
 6. **Open a PR** when the person asks, with its body written by `pr`.
