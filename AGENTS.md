@@ -63,3 +63,9 @@ Then, when behaviour changed, prove it in the real program with the
 
 ## Git
 Work on a branch. Never push to `main`.
+
+Name things this way, even if your tool suggests another name:
+- Branch: `<issue>-<short-description>`, such as `1-mbox-sqlite-terminal-ui`.
+- Commit subject: [Conventional Commits](https://www.conventionalcommits.org/), then
+  the issue number, such as `feat: add the tdd skill (#1)`. Types: `feat`, `fix`,
+  `test`, `refactor`, `docs`, `ci`, `chore`.
