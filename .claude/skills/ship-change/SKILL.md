@@ -14,10 +14,15 @@ description: "The workflow for a change in this repository: issue, branch, build
 7. **Review.** Comment `@coderabbitai review` on the PR, and `@coderabbitai verify` to have
    it run the app. Automatic reviews are skipped on this repository, so ask each time.
    Check each finding against the code, fix what is real, and reply on what is not.
-8. **Show it,** as the person asks: `verify-video` for a video, `picture-it` for pictures,
-   `code-walkthrough` to teach the code.
+8. **Show it,** as the person asks: `verify-video` for a video, `picture-it` for pictures.
 
 On a PR, `.github/workflows/artifacts.yml` rebuilds the video, the walkthrough and the
 verification evidence as run artifacts. `docs/picture-it.html` is a hand-made snapshot.
 
 Report what was not tested. Merging is the person's call.
+
+## Learning (optional)
+Not a step. Run these only when the person asks: they cost more the more they cover.
+- `explain-diff`: what changed, with pseudocode and JavaScript. Keep it to the part they name.
+- `code-walkthrough`: the whole codebase. The PR workflow rebuilds its page without using
+  tokens; updating its explanations does use them.
