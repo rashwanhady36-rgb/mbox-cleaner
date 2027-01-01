@@ -1,9 +1,19 @@
 name: Build showcase
-description: Prove the app, record it and build the pages into target/pr-tab/.
+description: Prove the app and gather what shows this branch's change into target/pr-tab/.
+
+inputs:
+  branch:
+    description: The PR's branch, which names its folder under showcase/.
+    required: true
 
 runs:
   using: composite
   steps:
+    - name: Check the change has its evidence
+      shell: bash
+      env:
+        BRANCH: ${{ inputs.branch }}
+      run: .github/scripts/pr-tab.sh check "$BRANCH"
     - uses: actions/setup-node@v6
       with:
         node-version: 22
@@ -20,17 +30,17 @@ runs:
       run: |
         mkdir -p target
         .claude/skills/verify-mbox-cleaner/scripts/verify.sh run | tee target/verify-result.txt
-    - name: Record the video
+    - name: Record the video of the change
       shell: bash
+      env:
+        BRANCH: ${{ inputs.branch }}
       run: |
+        [ -s "showcase/$BRANCH/demo.sh" ] || exit 0
         export NODE_PATH="$(npm root -g)"
-        .claude/skills/verify-video/scripts/record.sh
+        .claude/skills/verify-video/scripts/record.sh "showcase/$BRANCH/demo.sh"
         cp target/verify/video-*/demo.mp4 target/mbox-cleaner-demo.mp4
-    - name: Build the code walkthrough
-      shell: bash
-      run: |
-        python3 .claude/skills/code-walkthrough/build.py
-        cp target/walkthrough/index.html target/code-walkthrough.html
     - name: Gather the files
       shell: bash
-      run: .github/scripts/pr-tab.sh
+      env:
+        BRANCH: ${{ inputs.branch }}
+      run: .github/scripts/pr-tab.sh "$BRANCH"

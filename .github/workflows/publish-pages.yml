@@ -23,17 +23,15 @@ jobs:
           # Safe only because the PR is merged and this job can only read.
           allow-unsafe-pr-checkout: true
       - uses: ./.github/actions/build-showcase
+        with:
+          branch: ${{ github.head_ref }}
       # Hands the files to the publish job, which must not run the project's code.
       - uses: actions/upload-artifact@v7
         with:
           name: pages-handoff
           retention-days: 1
           if-no-files-found: error
-          path: |
-            target/pr-tab/code-walkthrough.html
-            target/pr-tab/picture-it.html
-            target/pr-tab/mbox-cleaner-demo.mp4
-            target/pr-tab/screens.png
+          path: target/pr-tab/
 
   publish:
     needs: build

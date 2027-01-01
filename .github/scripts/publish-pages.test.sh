@@ -12,7 +12,7 @@ git init -q --bare "$work/origin.git"
 git init -q "$work/repo"
 git -C "$work/repo" remote add origin "$work/origin.git"
 mkdir "$work/files"
-for f in code-walkthrough.html picture-it.html mbox-cleaner-demo.mp4 screens.png; do
+for f in explain-diff.html picture-it.html mbox-cleaner-demo.mp4 screens.png; do
     echo "first $f" >"$work/files/$f"
 done
 # Stands in for GitHub: notes each call, and fails with $work/gh-error if there is one.
@@ -44,10 +44,17 @@ publish 10
 
 ! publish '../x' 2>/dev/null || fail "accepted a bad PR number"
 
+rm "$work/files/mbox-cleaner-demo.mp4" "$work/files/screens.png"
+publish 14
+published artifacts/pr-14/index.html | grep -q 'explain-diff.html' || fail "no link to the diff"
+! published artifacts/pr-14/index.html | grep -qE '<video|<img' || fail "shows a demo there is none of"
+echo video >"$work/files/mbox-cleaner-demo.mp4"
+echo screens >"$work/files/screens.png"
+
 # The publish job checks out only .github/scripts, and a new worktree inherits that.
 git -C "$work/repo" sparse-checkout set .github/scripts
 publish 11
-[ "$(published artifacts/pr-11/screens.png)" = second ] || fail "sparse checkout"
+[ "$(published artifacts/pr-11/screens.png)" = screens ] || fail "sparse checkout"
 
 grep -qF 'api -X POST repos/o/r/pages/builds' "$work/gh-calls" || fail "no Pages build requested"
 echo 'gh: Not Found (HTTP 404)' >"$work/gh-error"
