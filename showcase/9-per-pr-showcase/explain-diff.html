@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>What changed</title>
+<style>:root{--bg:#101214;--fg:#e8e6e1;--muted:#9a968e;--border:#3a3f45;--new:#6fbf8a;--font-mono:ui-monospace,monospace}
+@media (prefers-color-scheme:light){:root{--bg:#fbfaf7;--fg:#1b1d1f;--muted:#5f5b54;--border:#c9c5bc;--new:#1e7a46}}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;max-width:44rem;margin:auto;padding:16px}
+h1{font-size:22px}h2{font-size:17px;border-top:1px solid var(--border);padding-top:16px}
+pre{border:1px solid var(--border);padding:10px;overflow-x:auto;font:12px/1.5 var(--font-mono)}
+code{font-family:var(--font-mono);font-size:.92em}
+svg{width:100%;max-width:360px;display:block;margin:12px auto;font:13px var(--font-mono)}
+rect{fill:none;stroke:var(--border)}rect.new{stroke:var(--new);stroke-width:2}text{fill:var(--fg);text-anchor:middle}
+text.m{fill:var(--muted);font-size:11px}path{stroke:var(--muted);fill:none}</style>
+<h1>What changed</h1><p>Shell and workflow files only; no Rust changed.</p><h2>1. Is the evidence there?</h2><p><code>.github/scripts/pr-tab.sh</code><br>Both workflows call it first, so a missing page fails before anything is installed.</p><p>In plain words</p><pre>if the branch name is odd: stop
+if picture-it or explain-diff is missing: stop
+if there is neither demo.sh nor no-demo.txt: stop</pre><p>In JavaScript</p><pre>if (!/^[\w./-]+$/.test(branch) || branch.includes(&#x27;..&#x27;)) exit(2)
+if (!exists(picture) || !exists(diff)) exit(1)
+if (!exists(demo) &amp;&amp; !exists(reason)) exit(1)</pre><h2>2. One screen per demo step</h2><p><code>.github/scripts/pr-tab.sh</code><br>The screenshot used to name four captions from the tour. Now it follows any demo.</p><p>In plain words</p><pre>for each frame in order:
+    if it has the same caption as the last: replace the last
+    else: add it
+keep the last four and stack them</pre><p>In JavaScript</p><pre>for (const f of frames) {
+  if (shots.at(-1)?.caption === f.caption) shots.pop()
+  shots.push(f)
+}
+shots.slice(-4)</pre><h2>3. The video takes a script</h2><p><code>.claude/skills/verify-video/scripts/record.sh</code><br>The steps moved out to tour.sh. A change passes its own file of steps.</p><p>In plain words</p><pre>steps = the file given, or tour.sh
+set up the terminal
+run the steps
+turn the frames into a video</pre><p>In JavaScript</p><pre>const steps = args[0] ?? &quot;tour.sh&quot;
+setup(); require(steps); render()
+// Bash &quot;.&quot; runs the file in the same scope,
+// so the steps can use key, see and shot.</pre><h2>4. Pages copes with no video</h2><p><code>.github/scripts/publish-pages.sh</code><br>A change with nothing to see has no video or screens.</p><p>In plain words</p><pre>copy the two pages
+copy the video and screens if they exist
+show the video section only if there is a video</pre><p>In JavaScript</p><pre>if (exists(&quot;demo.mp4&quot;)) page += videoSection</pre><h2>Wiring</h2><p>The shared build step now takes the branch name. It is passed through an environment variable, never pasted into a command. The code walkthrough is no longer published.</p>
