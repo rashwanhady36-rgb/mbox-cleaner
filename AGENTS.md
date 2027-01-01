@@ -44,6 +44,11 @@ cargo test
 Then, when behaviour changed, prove it in the real program with the
 `verify-mbox-cleaner` skill. For a video to show someone, use `verify-video`.
 
+## Showing work on a PR
+- Publish videos, screenshots and pages to the PR's **Artifacts** tab, with
+  `gh pr-artifact` (see `.github/workflows/artifacts.yml`).
+- Do not use GitHub Actions artifacts (`actions/upload-artifact`) for this.
+
 ## Safety
 - The app never deletes mail.
 - The repository is public: never commit `*.mbox`, `*.db` or exports. The only

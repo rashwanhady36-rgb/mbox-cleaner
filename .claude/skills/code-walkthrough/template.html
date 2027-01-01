@@ -19,7 +19,7 @@ nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--lin
 nav div{max-width:760px;margin:0 auto;display:flex;gap:4px;padding:8px 16px;overflow-x:auto}
 nav a{padding:6px 10px;text-decoration:none;color:var(--mute);white-space:nowrap;border-radius:6px;font-weight:600;font-size:14px}
 nav a.on{background:var(--ink);color:var(--bg)}
-.view{display:none}.view.on{display:block}
+.js .view{display:none}.view.on{display:block}
 .toc{display:flex;flex-wrap:wrap;gap:8px}.toc a{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:14px;text-decoration:none}
 section,article{scroll-margin-top:60px}
 pre{margin:10px 0 0;background:var(--code);border-radius:6px;padding:12px;overflow-x:auto;font:12.5px/1.6 var(--mono);tab-size:4}
@@ -105,6 +105,7 @@ ExportSink         write(marked, queries)        ExportFolder  (infra/export.rs)
 </div>
 <button class="back" id="back">← back</button>
 <script>
+document.documentElement.classList.add('js');
 const views=[...document.querySelectorAll('.view')],back=document.getElementById('back');
 function show(){const id=location.hash.slice(1)||'map';const el=document.getElementById(id);const v=el?el.closest('.view'):views[0];
 views.forEach(x=>x.classList.toggle('on',x===v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v.id));

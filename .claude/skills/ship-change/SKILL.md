@@ -17,8 +17,8 @@ description: "The workflow for a change in this repository: issue, branch, build
    Check each finding against the code, fix what is real, and reply on what is not.
 8. **Show it,** as the person asks: [`verify-video`](../verify-video/SKILL.md) for a video, [`picture-it`](../picture-it/SKILL.md) for pictures.
 
-On a PR, `.github/workflows/artifacts.yml` rebuilds the video, the walkthrough and the
-verification evidence as run artifacts. `docs/picture-it.html` is a hand-made snapshot.
+On a PR, `.github/workflows/artifacts.yml` rebuilds the video, screenshots and walkthrough and
+publishes them to the PR's Artifacts tab. Never use GitHub Actions artifacts for this. `docs/picture-it.html` is a hand-made snapshot.
 
 Report what was not tested. Merging is the person's call.
 

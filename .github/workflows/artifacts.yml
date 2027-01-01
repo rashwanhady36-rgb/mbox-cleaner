@@ -1,16 +1,24 @@
 name: PR artifacts
 
+# Publishes to the PR's Artifacts tab. Nothing is uploaded as a GitHub Actions artifact.
 on: pull_request
 
 permissions:
   contents: read
 
 jobs:
-  artifacts:
+  publish:
+    # A fork's token can only read, so it could not publish.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write # required for attaching the video
+      pull-requests: write
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false # the build must not see the write token
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -21,7 +29,10 @@ jobs:
           npm install -g playwright@1.63.0
           playwright install --with-deps chromium
       - name: Prove it in the real program
-        run: .claude/skills/verify-mbox-cleaner/scripts/verify.sh run
+        run: |
+          set -o pipefail
+          mkdir -p target
+          .claude/skills/verify-mbox-cleaner/scripts/verify.sh run | tee target/verify-result.txt
       - name: Record the video
         run: |
           export NODE_PATH="$(npm root -g)"
@@ -31,23 +42,17 @@ jobs:
         run: |
           python3 .claude/skills/code-walkthrough/build.py
           cp target/walkthrough/index.html target/code-walkthrough.html
-
-      - uses: actions/upload-artifact@v7
-        with:
-          path: target/mbox-cleaner-demo.mp4
-          archive: false
-      - uses: actions/upload-artifact@v7
-        with:
-          path: target/code-walkthrough.html
-          archive: false
-      - uses: actions/upload-artifact@v7
-        with:
-          path: docs/picture-it.html
-          archive: false
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: verification-evidence
-          path: |
-            target/verify/
-            !target/verify/video-*/
+      - name: Publish to the PR's Artifacts tab
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          .github/scripts/pr-tab.sh
+          gh extension install github/gh-pr-artifact --pin v0.5.1
+          cd target/pr-tab
+          gh pr-artifact publish "$PR" --commit "$HEAD" \
+            'code-walkthrough.html#Code walkthrough' 'picture-it.html#Picture it'
+          gh pr-artifact publish "$PR" --commit "$HEAD" --name Demo --body-file demo.md \
+            --attach screens.png --attach mbox-cleaner-demo.mp4
