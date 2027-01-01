@@ -44,6 +44,10 @@ cargo test
 Then, when behaviour changed, prove it in the real program with the
 `verify-mbox-cleaner` skill. For a video to show someone, use `verify-video`.
 
+## After opening a PR
+Comment `@coderabbitai review` on it without being asked: automatic reviews are skipped
+here. Comment `@coderabbitai verify` only when the person asks.
+
 ## Showing work on a PR
 - Publish videos, screenshots and pages to the PR's **Artifacts** tab, with
   `gh pr-artifact` (see `.github/workflows/artifacts.yml`).

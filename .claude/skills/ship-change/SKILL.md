@@ -12,8 +12,9 @@ description: "The workflow for a change in this repository: issue, branch, build
 4. **Check:** `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
 5. **Prove it** in the real program with [`verify-mbox-cleaner`](../verify-mbox-cleaner/SKILL.md).
 6. **Open a PR** when the person asks, with its body written by [`pr`](../pr/SKILL.md).
-7. **Review.** Comment `@coderabbitai review` on the PR, and `@coderabbitai verify` to have
-   it run the app. Automatic reviews are skipped on this repository, so ask each time.
+7. **Review.** Comment `@coderabbitai review` on the PR. Automatic reviews are skipped on
+   this repository, so ask each time. Add `@coderabbitai verify`, which runs the app, only
+   when the person asks.
    Check each finding against the code, fix what is real, and reply on what is not.
 8. **Show it,** as the person asks: [`verify-video`](../verify-video/SKILL.md) for a video, [`picture-it`](../picture-it/SKILL.md) for pictures.
 
