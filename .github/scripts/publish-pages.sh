@@ -25,6 +25,8 @@ case $found in
     exit "$found"
     ;;
 esac
+# The publish job checks out sparsely, and a new worktree inherits those rules.
+git -C "$site" sparse-checkout disable
 
 page=$site/artifacts/pr-$pr
 rm -rf "$page"
@@ -68,10 +70,16 @@ touch "$site/.nojekyll"
 git -C "$site" add -A
 if git -C "$site" diff --cached --quiet; then
     echo "nothing changed"
-    exit
+else
+    git -C "$site" -c user.name='github-actions[bot]' \
+        -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+        commit -q -m "Publish PR #$pr"
+    git -C "$site" push -q origin HEAD:refs/heads/gh-pages
+    echo "published artifacts/pr-$pr/"
 fi
-git -C "$site" -c user.name='github-actions[bot]' \
-    -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-    commit -q -m "Publish PR #$pr"
-git -C "$site" push -q origin HEAD:refs/heads/gh-pages
-echo "published artifacts/pr-$pr/"
+
+# A push made with the workflow's token may not start a Pages build, so ask for one.
+if ! answer=$(gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" 2>&1); then
+    grep -q 'HTTP 404' <<<"$answer" || { echo "$answer" >&2; exit 1; }
+    echo "::warning::GitHub Pages is off: turn it on in Settings, Pages, branch gh-pages"
+fi

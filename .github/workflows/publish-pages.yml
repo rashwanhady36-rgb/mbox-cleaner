@@ -41,6 +41,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      pages: write # to ask for a build
     # One push to gh-pages at a time; max keeps every waiting merge, not just one.
     concurrency:
       group: publish-pages
@@ -56,4 +57,5 @@ jobs:
       - name: Add this PR to the site
         env:
           PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: .github/scripts/publish-pages.sh "$RUNNER_TEMP/pages" "$PR"

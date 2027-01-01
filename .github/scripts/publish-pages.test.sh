@@ -15,7 +15,15 @@ mkdir "$work/files"
 for f in code-walkthrough.html picture-it.html mbox-cleaner-demo.mp4 screens.png; do
     echo "first $f" >"$work/files/$f"
 done
-publish() { (cd "$work/repo" && GITHUB_REPOSITORY=o/r "$script" "$work/files" "$1" >/dev/null); }
+# Stands in for GitHub: notes each call, and fails with $work/gh-error if there is one.
+mkdir "$work/bin"
+cat >"$work/bin/gh" <<STUB
+#!/usr/bin/env bash
+echo "\$*" >>"$work/gh-calls"
+[ ! -f "$work/gh-error" ] || { cat "$work/gh-error" >&2; exit 1; }
+STUB
+chmod +x "$work/bin/gh"
+publish() { (cd "$work/repo" && PATH="$work/bin:$PATH" GITHUB_REPOSITORY=o/r "$script" "$work/files" "$1" >/dev/null); }
 
 publish 9
 [ "$(published artifacts/pr-9/screens.png)" = "first screens.png" ] || fail "first publish"
@@ -35,4 +43,15 @@ publish 10
 [ "$(git -C "$work/origin.git" rev-parse gh-pages)" = "$before" ] || fail "rerun made a commit"
 
 ! publish '../x' 2>/dev/null || fail "accepted a bad PR number"
+
+# The publish job checks out only .github/scripts, and a new worktree inherits that.
+git -C "$work/repo" sparse-checkout set -q .github/scripts
+publish 11
+[ "$(published artifacts/pr-11/screens.png)" = second ] || fail "sparse checkout"
+
+grep -qF 'api -X POST repos/o/r/pages/builds' "$work/gh-calls" || fail "no Pages build requested"
+echo 'gh: Not Found (HTTP 404)' >"$work/gh-error"
+publish 12 2>/dev/null || fail "Pages being off must not fail the run"
+echo 'gh: Resource not accessible by integration (HTTP 403)' >"$work/gh-error"
+! publish 13 2>/dev/null || fail "a refused build request must fail the run"
 echo "PASS  publish-pages"
