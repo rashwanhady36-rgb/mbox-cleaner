@@ -20,8 +20,12 @@ jobs:
         with:
           persist-credentials: false # the build must not see the write token
       - uses: ./.github/actions/build-showcase
-      - name: Test the Pages publishing script
-        run: .github/scripts/publish-pages.test.sh
+        with:
+          branch: ${{ github.head_ref }}
+      - name: Test the publishing scripts
+        run: |
+          .github/scripts/pr-tab.test.sh
+          .github/scripts/publish-pages.test.sh
       - name: Publish to the PR's Artifacts tab
         env:
           GH_TOKEN: ${{ github.token }}
@@ -32,6 +36,7 @@ jobs:
           gh extension install github/gh-pr-artifact --pin v0.5.1
           cd target/pr-tab
           gh pr-artifact publish "$PR" --commit "$HEAD" \
-            'code-walkthrough.html#Code walkthrough' 'picture-it.html#Picture it'
-          gh pr-artifact publish "$PR" --commit "$HEAD" --name Demo --body-file demo.md \
-            --attach screens.png --attach mbox-cleaner-demo.mp4
+            'explain-diff.html#What changed' 'picture-it.html#Picture it'
+          video=()
+          [ ! -f mbox-cleaner-demo.mp4 ] || video=(--attach screens.png --attach mbox-cleaner-demo.mp4)
+          gh pr-artifact publish "$PR" --commit "$HEAD" --name Demo --body-file demo.md "${video[@]}"

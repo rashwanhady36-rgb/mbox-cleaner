@@ -1,31 +1,67 @@
 #!/usr/bin/env bash
-# Gather the pages, the video and one picture of the main screens into target/pr-tab/.
+# Gather what shows this branch's change into target/pr-tab/.
+#   pr-tab.sh check <branch>   is showcase/<branch>/ complete?
+#   pr-tab.sh <branch>         gather it, with the video and screenshot if there is a demo
 set -euo pipefail
-out=target/pr-tab
-mkdir -p "$out"
-cp target/mbox-cleaner-demo.mp4 target/code-walkthrough.html docs/picture-it.html "$out/"
+only_check=
+if [ "${1:-}" = check ]; then only_check=1; shift; fi
+branch=${1:?usage: pr-tab.sh [check] <branch>}
+dir=showcase/$branch
 
-frames=$(ls -d target/verify/video-*/frames | tail -1)
-frame() { # the screenshot under the caption that starts with $1
-    local cap
-    cap=$(grep -l "^$1" "$frames"/*.cap | tail -1)
-    echo "${cap%.cap}.png"
-}
-ffmpeg -y -loglevel error -i "$(frame '4 messages')" -i "$(frame 'A summary')" \
-    -i "$(frame 'Press Enter')" -i "$(frame 'You run this')" \
-    -filter_complex 'xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0,scale=1920:-1' \
-    -frames:v 1 "$out/screens.png"
+[[ $branch =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ && $branch != *..* ]] ||
+    { echo "not a branch name: $branch" >&2; exit 2; }
+missing() { echo "missing: $1 (see AGENTS.md, Evidence for each PR)" >&2; exit 1; }
+[ -s "$dir/picture-it.html" ] || missing "$dir/picture-it.html"
+[ -s "$dir/explain-diff.html" ] || missing "$dir/explain-diff.html"
+[ -s "$dir/demo.sh" ] || [ -s "$dir/no-demo.txt" ] || missing "$dir/demo.sh or $dir/no-demo.txt"
+[ -z "$only_check" ] || exit 0
+
+out=target/pr-tab
+rm -rf "$out"
+mkdir -p "$out"
+cp "$dir/picture-it.html" "$dir/explain-diff.html" "$out/"
+
+if [ -s "$dir/demo.sh" ]; then
+    cp target/mbox-cleaner-demo.mp4 "$out/"
+    frames=$(ls -d target/verify/video-*/frames | tail -1)
+    # The last frame under each caption is that step's result. Keep the last four steps.
+    shots=() seen=
+    for cap in "$frames"/*.cap; do
+        text=$(cat "$cap")
+        if [ ${#shots[@]} -gt 0 ] && [ "$text" = "$seen" ]; then unset 'shots[-1]'; fi
+        shots+=("${cap%.cap}.png")
+        seen=$text
+    done
+    [ ${#shots[@]} -le 4 ] || shots=("${shots[@]: -4}")
+    inputs=()
+    for shot in "${shots[@]}"; do inputs+=(-i "$shot"); done
+    stack=()
+    [ ${#shots[@]} -eq 1 ] || stack=(-filter_complex "vstack=inputs=${#shots[@]},scale=1920:-1")
+    ffmpeg -y -loglevel error "${inputs[@]}" "${stack[@]}" -frames:v 1 "$out/screens.png"
+fi
 
 {
-    echo '# The app working, on made-up mail'
+    echo '# This change in the real program, on made-up mail'
     echo
-    echo '![Import, summary, marked list and Gmail search](screens.png)'
+    if [ -s "$dir/demo.sh" ]; then
+        echo '![The last screen of each step in the demo](screens.png)'
+    else
+        echo "No video: $(cat "$dir/no-demo.txt")"
+    fi
     echo
-    echo '## Checks in the real program'
+    if [ -s "$dir/checks.txt" ]; then
+        echo '## New in this PR'
+        echo '```'
+        grep -E '^(PASS|FAIL)' target/verify-result.txt | grep -wFf "$dir/checks.txt" || true
+        echo '```'
+    fi
+    echo '## All checks in the real program'
     echo '```'
     grep -E '^(PASS|FAIL)' target/verify-result.txt
     echo '```'
-    echo 'Not tested: a real Takeout export, and the searches in a real Gmail account.'
-    echo
-    echo '## Video'
+    if [ -s "$dir/demo.sh" ]; then
+        echo 'Not tested: a real Takeout export, and the searches in a real Gmail account.'
+        echo
+        echo '## Video'
+    fi
 } >"$out/demo.md"

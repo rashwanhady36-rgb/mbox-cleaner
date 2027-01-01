@@ -31,7 +31,10 @@ git -C "$site" sparse-checkout disable
 page=$site/artifacts/pr-$pr
 rm -rf "$page"
 mkdir -p "$page"
-cp "$files"/{code-walkthrough.html,picture-it.html,mbox-cleaner-demo.mp4,screens.png} "$page/"
+cp "$files"/{explain-diff.html,picture-it.html} "$page/"
+for f in mbox-cleaner-demo.mp4 screens.png; do
+    [ ! -f "$files/$f" ] || cp "$files/$f" "$page/"
+done
 
 head_of() {
     printf '<!doctype html>\n<meta charset="utf-8">\n'
@@ -46,14 +49,18 @@ head_of() {
     cat <<HTML
 <p><a href="$repo_url/pull/$pr">The pull request</a> · <a href="../../">All merged PRs</a></p>
 <ul>
-<li><a href="code-walkthrough.html">Code walkthrough</a></li>
+<li><a href="explain-diff.html">What changed</a></li>
 <li><a href="picture-it.html">Picture it</a></li>
 </ul>
-<h2>Video, on made-up mail</h2>
-<video controls preload="none" src="mbox-cleaner-demo.mp4"></video>
-<h2>Main screens</h2>
-<img src="screens.png" alt="Import, summary, marked list and Gmail search">
 HTML
+    if [ -f "$page/mbox-cleaner-demo.mp4" ]; then
+        cat <<HTML
+<h2>Video of the change, on made-up mail</h2>
+<video controls preload="none" src="mbox-cleaner-demo.mp4"></video>
+<h2>Screens</h2>
+<img src="screens.png" alt="The last screen of each step in the demo">
+HTML
+    fi
 } >"$page/index.html"
 
 {
