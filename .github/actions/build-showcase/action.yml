@@ -1,0 +1,36 @@
+name: Build showcase
+description: Prove the app, record it and build the pages into target/pr-tab/.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 22
+        package-manager-cache: false
+    - name: Install tools
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y tmux ffmpeg fonts-dejavu-core
+        npm install -g playwright@1.63.0
+        playwright install --with-deps chromium
+    - name: Prove it in the real program
+      shell: bash
+      run: |
+        mkdir -p target
+        .claude/skills/verify-mbox-cleaner/scripts/verify.sh run | tee target/verify-result.txt
+    - name: Record the video
+      shell: bash
+      run: |
+        export NODE_PATH="$(npm root -g)"
+        .claude/skills/verify-video/scripts/record.sh
+        cp target/verify/video-*/demo.mp4 target/mbox-cleaner-demo.mp4
+    - name: Build the code walkthrough
+      shell: bash
+      run: |
+        python3 .claude/skills/code-walkthrough/build.py
+        cp target/walkthrough/index.html target/code-walkthrough.html
+    - name: Gather the files
+      shell: bash
+      run: .github/scripts/pr-tab.sh

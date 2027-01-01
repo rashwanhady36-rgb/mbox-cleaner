@@ -19,6 +19,8 @@ description: "The workflow for a change in this repository: issue, branch, build
 
 On a PR, `.github/workflows/artifacts.yml` rebuilds the video, screenshots and walkthrough and
 publishes them to the PR's Artifacts tab. Never use GitHub Actions artifacts for this.
+After a merge, `.github/workflows/publish-pages.yml` keeps a permanent copy at
+`https://rashwanhady36-rgb.github.io/mbox-cleaner/artifacts/pr-<number>/`.
 Do not use Claude artifacts either, unless the work is in progress and the PR is not open yet. `docs/picture-it.html` is a hand-made snapshot.
 
 Report what was not tested. Merging is the person's call.
