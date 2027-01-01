@@ -17,4 +17,4 @@ transcript paths that are not here. Skip those steps.
 `verify-mbox-cleaner` was written for this repository, following
 https://github.com/cursor/plugins `pstack/skills/create-verification-skill` (`6806285`).
 
-`verify-video` was written for this repository.
+`verify-video`, `code-walkthrough` and `ship-change` were written for this repository.

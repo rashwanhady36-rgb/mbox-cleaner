@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mbox-cleaner code walkthrough</title>
+<meta name="claude:search" content="A guided tour of the mbox-cleaner Rust code for someone who knows JavaScript. Shows the folder layout and layers, which functions run for each command and key, every function with its source and a plain explanation, and a Rust cheat sheet.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* tabs on top, one readable column */
+:root{--bg:#f7f8f8;--card:#fff;--ink:#17201f;--mute:#5b6967;--line:#d5dddc;--code:#eef2f2;
+--main:#5b6967;--ui:#1d6fb8;--app:#a8620a;--domain:#24794a;--infra:#7a4bb0;
+--body:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101514;--card:#171d1c;--ink:#e6ecea;--mute:#93a29f;--line:#2b3634;--code:#0c100f;--main:#93a29f;--ui:#6cb6f5;--app:#e5a952;--domain:#6fca94;--infra:#bd96ec}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101514;--card:#171d1c;--ink:#e6ecea;--mute:#93a29f;--line:#2b3634;--code:#0c100f;--main:#93a29f;--ui:#6cb6f5;--app:#e5a952;--domain:#6fca94;--infra:#bd96ec}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 80px}
+h1{font-size:26px;margin:24px 0 4px}h2{font-size:20px;margin:36px 0 10px}h3{font-size:16px;margin:0 0 8px}h4{font-size:13px;margin:0 0 4px;color:var(--app)}
+small{display:block;font:12px var(--mono);color:var(--mute);font-weight:400}code{font:0.9em var(--mono);overflow-wrap:anywhere}
+a{color:var(--ui)}a:focus-visible{outline:2px solid var(--ui);outline-offset:2px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
+nav div{max-width:760px;margin:0 auto;display:flex;gap:4px;padding:8px 16px;overflow-x:auto}
+nav a{padding:6px 10px;text-decoration:none;color:var(--mute);white-space:nowrap;border-radius:6px;font-weight:600;font-size:14px}
+nav a.on{background:var(--ink);color:var(--bg)}
+.view{display:none}.view.on{display:block}
+.toc{display:flex;flex-wrap:wrap;gap:8px}.toc a{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:14px;text-decoration:none}
+section,article{scroll-margin-top:60px}
+pre{margin:10px 0 0;background:var(--code);border-radius:6px;padding:12px;overflow-x:auto;font:12.5px/1.6 var(--mono);tab-size:4}
+pre b{color:var(--infra);font-weight:600}pre i{color:var(--mute)}pre s{color:var(--domain);text-decoration:none}
+.main{--c:var(--main)}.ui{--c:var(--ui)}.app{--c:var(--app)}.domain{--c:var(--domain)}.infra{--c:var(--infra)}
+.box{border:1px solid var(--line);border-left:4px solid var(--c);background:var(--card);border-radius:8px;padding:12px 14px}
+.box b{color:var(--c);font-family:var(--mono)}.box p{margin:4px 0 0}
+.arrow{text-align:center;color:var(--mute);font-size:13px;padding:6px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:520px){.row{grid-template-columns:1fr}}
+.tree{list-style:none;margin:0;padding:0}.tree li{margin-left:calc(var(--d)*min(22px,3.6vw));border-left:2px solid var(--line);padding:3px 0 3px 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.tree a{text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;padding:3px 8px}
+.tree em{font:11px var(--mono);font-style:normal;color:var(--c);margin-left:8px}.tree span{font-size:13px;color:var(--mute)}
+.cmd{font:13px var(--mono);color:var(--mute);margin:0 0 10px}
+.fn,.r{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin:0 0 14px}.fn{border-left:4px solid var(--c)}.fn p{margin:0}
+.fn:target{outline:2px solid var(--ui)}
+.rust{margin-top:10px}.rust ul{margin:0;padding-left:18px;font-size:14.5px}
+.back{position:fixed;right:16px;bottom:16px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;border:0;font:600 14px var(--body);cursor:pointer;display:none}
+</style></head><body>
+<nav><div><a href="#map">1 Map</a><a href="#flows">2 Flows</a><a href="#functions">3 Functions</a><a href="#rust">Rust for JS</a></div></nav>
+<div class="wrap">
+<div class="view" id="map">
+<h1>Where everything lives</h1>
+<p>A mail file goes in, a SQLite database comes out, and you browse it. The code is split into layers so that each part can change on its own.</p>
+<pre>mbox-cleaner/
+├── Cargo.toml        package.json
+├── src/
+│   ├── main.rs       starts the program, connects the parts
+│   ├── lib.rs        lists the four folders below
+│   ├── domain/       rules and types (pure functions)
+│   │   ├── message.rs    what an email is
+│   │   └── cleanup.rs    views, suggestions, Gmail searches
+│   ├── app/          what the program can do
+│   │   ├── mod.rs        import, toggle_group, export
+│   │   └── ports.rs      the interfaces it needs
+│   ├── infra/        talks to files and SQLite
+│   │   ├── mbox.rs       read the mail file
+│   │   ├── sqlite.rs     store and query
+│   │   └── export.rs     write the CSV and searches
+│   └── ui/           what you see
+│       ├── report.rs     printed summary
+│       └── tui.rs        interactive screen
+└── tests/            flow.rs (parts), e2e.rs (real program)</pre>
+<h2>The layers</h2>
+<div class="box main"><b>main.rs</b><p>The only place that creates real objects and hands them to each other.</p></div>
+<div class="arrow">↓ creates and connects</div>
+<div class="row"><div class="box ui"><b>ui/</b><p>Terminal screen and report. Your React components.</p></div><div class="box infra"><b>infra/</b><p>Files and database. Your API and DB clients.</p></div></div>
+<div class="arrow">↓ both depend on ↓</div>
+<div class="box app"><b>app/</b><p>The actions, plus interfaces describing what they need. Your services.</p></div>
+<div class="arrow">↓ depends on</div>
+<div class="box domain"><b>domain/</b><p>Plain types and rules. No files, database or screen.</p></div>
+<h2>The three interfaces</h2>
+<p><code>app</code> never names SQLite or mbox. It asks for something that fits an interface (a Rust <code>trait</code>, in <code>app/ports.rs</code>).</p>
+<pre>interface          asks for                      implemented by
+MailSource         next_message(), progress()    MboxFile      (infra/mbox.rs)
+MailStore          replace_all(), groups(), mark() SqliteStore (infra/sqlite.rs)
+ExportSink         write(marked, queries)        ExportFolder  (infra/export.rs)</pre>
+<p>That is why a web version could reuse <code>app</code> and <code>domain</code>, and only replace <code>ui</code>.</p>
+<h2>The data that travels</h2>
+<div class="box domain"><b>Message</b><p>One email as read from the file: sender, subject, date, labels, size, attachments.</p></div><div class="arrow">saved, then read back as</div>
+<div class="box domain"><b>Summary</b><p>One stored row, with <code>marked</code> and <code>protected</code>.</p></div><div class="arrow">many of them counted into</div>
+<div class="box domain"><b>Group</b> · <b>Totals</b><p>One screen line (name, count, bytes) and the footer numbers.</p></div>
+<div class="arrow">chosen with</div>
+<div class="box domain"><b>View</b> · <b>Selection</b> · <b>Rule</b><p>Which tab, which set of messages, which suggestion.</p></div>
+<p><a href="#flows">Next: what runs when you do something →</a></p>
+</div>
+<div class="view" id="flows">
+<h1>What gets called</h1>
+<p>Read top to bottom. A step that is indented is called by the one above it. ↻ means it repeats. Tap a function to see its code.</p>
+<div class="toc">{{FLOWTOC}}</div>
+{{FLOWS}}
+</div>
+<div class="view" id="functions">
+<h1>Every function</h1>
+<p>Start with <a href="#f-cli_import">import()</a> and follow the import flow, or read a whole file.</p>
+<div class="toc">{{TOC}}</div>
+{{FNS}}
+</div>
+<div class="view" id="rust">
+<h1>Rust for a JavaScript reader</h1>
+<p>Each line compares a Rust feature to the nearest thing you know. The comparisons are close, not exact.</p>
+{{RUST}}
+</div>
+</div>
+<button class="back" id="back">← back</button>
+<script>
+const views=[...document.querySelectorAll('.view')],back=document.getElementById('back');
+function show(){const id=location.hash.slice(1)||'map';const el=document.getElementById(id);const v=el?el.closest('.view'):views[0];
+views.forEach(x=>x.classList.toggle('on',x===v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v.id));
+if(el&&el!==v)el.scrollIntoView();else scrollTo(0,0);back.style.display=id.startsWith('f-')?'block':'none'}
+back.onclick=()=>history.back();addEventListener('hashchange',show);show();
+</script></body></html>

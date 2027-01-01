@@ -19,6 +19,8 @@ practice, Rust wins: return `Result` and `Option`, not exceptions or "never null
 - `improve-codebase-architecture`: find where modules could be deeper.
 - `wayfinder`: plan work too big for one session as a map of issues.
 - `wait-what`: re-explain the last message in plain words.
+- `ship-change`: the whole workflow for a feature or fix, from issue to review.
+- `code-walkthrough`: explain this code to someone who knows JavaScript.
 
 ## Issue tracker
 GitHub Issues in this repository. For how the skills use it, see

@@ -1,0 +1,20 @@
+---
+name: ship-change
+description: "The workflow for a change in this repository: issue, branch, build, check, prove, review, show. Use when starting or finishing a feature or fix."
+---
+
+# Ship a change
+
+1. **Track it.** Find or open a GitHub issue.
+2. **Branch.** Never work on `main`.
+3. **Build it** following `clean-code` and `clean-architecture`. Behaviour changes get a test.
+4. **Check:** `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
+5. **Prove it** in the real program with `verify-mbox-cleaner`.
+6. **Open a PR** when the person asks, with its body written by `pr`.
+7. **Review.** Comment `@coderabbitai review` on the PR, and `@coderabbitai verify` to have
+   it run the app. Automatic reviews are skipped on this repository, so ask each time.
+   Check each finding against the code, fix what is real, and reply on what is not.
+8. **Show it,** as the person asks: `verify-video` for a video, `picture-it` for pictures,
+   `code-walkthrough` to teach the code.
+
+Report what was not tested. Merging is the person's call.
