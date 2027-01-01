@@ -51,7 +51,8 @@ Do this by default, for every PR. Write it about this change, not the app in gen
 - `explain-diff.html`: the diff only, with the `explain-diff` skill, as a page. Cover the
   changed scripts and workflows too, not only Rust.
 - `demo.sh`: when the change can be seen in the app, steps like
-  `.claude/skills/verify-video/scripts/tour.sh` that show just that. Otherwise
+  `.claude/skills/verify-video/scripts/tour.sh` that show just that. Keep it short:
+  run setup without `shot`, and leave older behaviour to `verify.sh`. Otherwise
   `no-demo.txt`, one line saying why.
 - New behaviour also gets a check in `verify.sh`, which stays. Name the new checks in
   `checks.txt`, one per line, and the report lists them first.
